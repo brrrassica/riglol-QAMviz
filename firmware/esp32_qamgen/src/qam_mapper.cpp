@@ -71,11 +71,18 @@ bool qam_selftest(char *out, size_t outLen) {
   bool ok16_gray = (step_i == 0) && (step_q > 30) && (step_q < 90);
   ok16 = ok16 && ok16_gray;
 
-  // 64-QAM known vectors: 000,000 => -7,-7; 111,111 => +7,+7 (Gray mapping)
+  // 64-QAM known vectors: 000,000 => -7,-7; 111,111 => +3,+3 (Gray mapping:
+  // label 111 decodes to natural index 5 => level +3)
   IqCode c64_00 = qam64_map(0x00, 0.8f);
   IqCode c64_3f = qam64_map(0x3F, 0.8f);
   bool ok64 = (c64_00.i < 128 && c64_00.q < 128 && c64_3f.i > 128 && c64_3f.q > 128 &&
                c64_00.i == c64_00.q && c64_3f.i == c64_3f.q);
+  // PAM8 Gray adjacency: single-bit Gray step must map to one PAM level step.
+  IqCode c64_01 = qam64_map(0x01, 0.8f); // 000|001: Q label 000 -> 001
+  int step64_q = (int)c64_01.q - (int)c64_00.q;
+  int step64_i = (int)c64_01.i - (int)c64_00.i;
+  bool ok64_gray = (step64_i == 0) && (step64_q > 20) && (step64_q < 45);
+  ok64 = ok64 && ok64_gray;
 
   // PRBS7 deterministic first-N check (seed 0x7f).
   Prbs7 p(0x7f);
