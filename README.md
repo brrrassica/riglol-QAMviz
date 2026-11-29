@@ -9,7 +9,7 @@ This repo contains the firmware and bench evidence for generating **16-QAM, 64-Q
 ## What works now
 
 - ESP32 ECO1 (v1.0, `esp_chip_info_t.revision == 100`) dual-DAC bring-up with `driver/dac_continuous.h`.
-- `DAC_CHANNEL_MODE_ALTER` cyclic DMA at **160 ksample/s per DAC** (`freq_hz = 160000` in ALTER mode).
+- `DAC_CHANNEL_MODE_ALTER` cyclic DMA at **160 ksample/s per DAC** (`freq_hz = 320000` DMA byte rate in ALTER mode; each DAC gets half).
 - Firmware sketches:
   - [`firmware/dac-sine`](firmware/dac-sine/dac-sine.ino) - 2.5 kHz sine on both DACs, bring-up/reference.
   - [`firmware/dac-16qam`](firmware/dac-16qam/dac-16qam.ino) - 16-QAM, 20 kbaud, 8 sps, 4x4 Gray.
@@ -117,7 +117,7 @@ code = clamp(round(128 + gain * 127 * sample), 0, 255)
 ## Important DAC notes
 
 - Use `driver/dac_continuous.h`, not legacy I2S DAC mode.
-- In `DAC_CHANNEL_MODE_ALTER`, `freq_hz` is **per-channel**. For 160 ksample/s per DAC, set `freq_hz = 160000`.
+- In `DAC_CHANNEL_MODE_ALTER`, `freq_hz` is the DMA byte/slot transmit rate and bytes alternate between channels, so each DAC converts at `freq_hz/2`. For 160 ksample/s per DAC, set `freq_hz = 320000`.
 - `dac_continuous_write_cyclically()` may load fewer bytes than supplied; treat `loaded` as authoritative.
 - ADC2 self-readback on DAC pins is **not** valid evidence. Use the scope for analog verification.
 

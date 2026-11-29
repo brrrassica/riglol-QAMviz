@@ -90,7 +90,7 @@ $RIG scpi --usb --timeout 10 "$A" ':RUN'
 ## DAC notes
 
 - Uses modern `driver/dac_continuous.h`.
-- In `DAC_CHANNEL_MODE_ALTER`, `freq_hz` is per-channel; default uses `160000` for 160 kS/s per DAC.
+- In `DAC_CHANNEL_MODE_ALTER`, `freq_hz` is the DMA byte/slot transmit rate and bytes alternate between channels, so each DAC converts at `freq_hz/2`; default uses `freq_hz = 320000` for 160 kS/s per DAC.
 - `dac_continuous_write_cyclically()` can load fewer bytes than supplied; `loaded` is authoritative.
 - ADC2 self-readback on DAC pins is not valid analog evidence.
 

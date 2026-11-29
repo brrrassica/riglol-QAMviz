@@ -10,7 +10,7 @@
 static dac_continuous_handle_t dac = nullptr;
 
 // --- Preset -------------------------------------------------------------
-static const uint32_t SAMPLE_RATE_HZ = 160000; // per DAC, ALTER mode
+static const uint32_t SAMPLE_RATE_HZ = 160000; // target per-DAC sample rate; ALTER DMA freq_hz is 2x
 static const size_t   SPS            = 8;      // samples per symbol
 static const size_t   BUF_BYTES      = 2048;   // interleaved I/Q bytes
 static const size_t   SYMBOLS        = (BUF_BYTES / 2) / SPS;
@@ -59,7 +59,7 @@ void setup() {
   cfg.chan_mask  = DAC_CHANNEL_MASK_ALL;
   cfg.desc_num   = 8;
   cfg.buf_size   = 512;
-  cfg.freq_hz    = SAMPLE_RATE_HZ;
+  cfg.freq_hz    = SAMPLE_RATE_HZ * 2; // ALTER: byte rate, per-DAC = freq_hz/2
   cfg.offset     = 0;
   cfg.clk_src    = DAC_DIGI_CLK_SRC_DEFAULT;
   cfg.chan_mode  = DAC_CHANNEL_MODE_ALTER;   // I,Q,I,Q,... interleaved

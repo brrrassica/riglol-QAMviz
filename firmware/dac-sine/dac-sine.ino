@@ -39,7 +39,7 @@ void setup() {
   cfg.chan_mask  = DAC_CHANNEL_MASK_ALL;
   cfg.desc_num   = 8;
   cfg.buf_size   = 512;
-  cfg.freq_hz    = 160000;                 // 160 ksample/s per DAC
+  cfg.freq_hz    = 320000;                 // 320 kbyte/s DMA in ALTER; 160 ksample/s per DAC
   cfg.offset     = 0;
   cfg.clk_src    = DAC_DIGI_CLK_SRC_DEFAULT;
   cfg.chan_mode  = DAC_CHANNEL_MODE_ALTER;  // I,Q,I,Q,... interleaved
@@ -82,8 +82,8 @@ void loop() {
     const uint32_t b = converted_bytes;
     const uint32_t db = b - last_bytes;
     const uint32_t dt = now - last_ms;
-    const uint32_t conv_s = (uint32_t)(((uint64_t)db * 1000) / dt / 2);
-    Serial.printf("RATE conv_per_s=%u per_dac=%u\n", conv_s, conv_s / 2);
+    const uint32_t bytes_per_s = (uint32_t)(((uint64_t)db * 1000) / dt);
+    Serial.printf("RATE bytes_per_s=%u per_dac=%u\n", bytes_per_s, bytes_per_s / 2);
     last_bytes = b;
     last_ms = now;
   }

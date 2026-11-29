@@ -166,7 +166,10 @@ bool dac_output_start(const QamConfig &cfg) {
   dcfg.chan_mask = DAC_CHANNEL_MASK_ALL;
   dcfg.desc_num = 8;
   dcfg.buf_size = 512;
-  dcfg.freq_hz = g_sample_rate; // per-channel in ALTER mode
+  // In ALTER mode ESP-IDF consumes DMA bytes at freq_hz, alternating channels,
+  // so each DAC converts at freq_hz/2. Double the rate to achieve the intended
+  // per-DAC sample rate (symbol_rate * sps).
+  dcfg.freq_hz = g_sample_rate * 2;
   dcfg.offset = 0;
   dcfg.clk_src = DAC_DIGI_CLK_SRC_DEFAULT;
   dcfg.chan_mode = DAC_CHANNEL_MODE_ALTER;
