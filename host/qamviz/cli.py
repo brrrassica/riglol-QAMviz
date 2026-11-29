@@ -110,15 +110,15 @@ def cmd_capture(args):
         metrics.update({k: v for k, v in ser.items()})
     else:
         metrics.update({"symbol_errors": None, "symbol_total": int(len(sym_aligned)), "symbol_error_rate": None, "ser_valid": False, "ser_reason": "blind_sync"})
-    evm = metrics['evm_percent']
-    evm_txt = f"{evm:.2f}%" if evm is not None else "n/a"
+    evm_pct = metrics.get("evm_percent")
+    evm_txt = f"{evm_pct:.2f}%" if evm_pct is not None else "n/a"
     plot_constellation(sym_aligned, out / "constellation.png",
                        title=f"{preset.modulation} EVM={evm_txt} n={metrics['n']}",
                        modulation=preset.modulation)
     manifest["sync"] = sync_info
     manifest["metrics"] = metrics
     manifest["artifacts"] = {"ch1": "ch1.npy", "ch2": "ch2.npy", "iq_time": "iq-time.png", "constellation": "constellation.png"}
-    manifest["status"] = "ok"
+    manifest["status"] = "ok" if evm_pct is not None else "ok_no_symbols"
     p = write_manifest(out, manifest)
     print(json.dumps({"ok": True, "out": str(out), "manifest": str(p), "metrics": metrics, "sync": sync_info}, indent=2))
     return 0
