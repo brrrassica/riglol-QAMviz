@@ -10,7 +10,7 @@ static uint8_t code_from_norm(float x, float gain) {
 }
 
 static int pam4_gray_to_level(uint8_t g2) {
-  static const int levels[4] = {-3, -1, 1, 3}; // 00,01,11,10
+  static const int levels[4] = {-3, -1, 3, 1}; // 00,01,11,10
   return levels[g2 & 0x3];
 }
 

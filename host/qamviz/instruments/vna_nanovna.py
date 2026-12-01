@@ -32,7 +32,7 @@ def riglol_hex(resource: str, scpi: str, timeout: int = 30) -> bytes:
     Fallback path because omariglol text query() can corrupt binary blocks.
     Expects riglol to print hex; if unavailable, callers should provide raw bytes.
     """
-    p = riglol("scpi", "--usb", "--timeout", "10", "--hex", resource, scpi, timeout=timeout)
+    p = riglol("scpi", "--usb", "--timeout", str(timeout or 30), "--hex", resource, scpi, timeout=timeout)
     if p.returncode != 0:
         raise RuntimeError(f"riglol hex query failed: {p.stderr.strip() or p.stdout.strip()}")
     # Accept hex with spaces/newlines, or raw if already bytes-like text.
@@ -140,7 +140,7 @@ class NanoVNA:
         self.timeout = timeout
 
     def scpi(self, cmd: str, timeout: int | None = None) -> str:
-        p = riglol("scpi", "--usb", "--timeout", "10", self.resource, cmd, timeout=timeout or self.timeout)
+        p = riglol("scpi", "--usb", "--timeout", str(timeout or self.timeout), self.resource, cmd, timeout=timeout or self.timeout)
         if p.returncode != 0:
             raise RuntimeError(p.stderr.strip() or p.stdout.strip() or f"scpi failed: {cmd}")
         return p.stdout.strip()

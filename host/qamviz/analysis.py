@@ -145,7 +145,7 @@ def compute_evm(symbols: np.ndarray, ideal: np.ndarray | None = None, modulation
         "snr_db_est": float(snr_db),
         "n": int(len(sym)),
         "mean_mag_err": float(np.mean(np.abs(np.abs(sym) - np.abs(ref)))),
-        "mean_phase_err_deg": float(np.mean(np.abs(np.angle(sym) - np.angle(ref))) * 180.0 / np.pi),
+        "mean_phase_err_deg": float(np.mean(np.abs((np.angle(sym) - np.angle(ref) + np.pi) % (2 * np.pi) - np.pi)) * 180.0 / np.pi),
     }
     return metrics, sym, ref
 
