@@ -64,7 +64,9 @@ def sample_symbols(z: np.ndarray, sps: int = 8, modulation: str = "qam16", shape
             best_score = score
             best = symn
     if best is None:
-        best = _normalize(zf, ideal)
+        # No offset yields enough symbols; return symbol-rate samples anyway
+        # so downstream metrics are never computed over sample-rate data.
+        best = _normalize(zf[::sps], ideal)
     return best
 
 
@@ -159,7 +161,7 @@ def symbol_error_count(symbols: np.ndarray, modulation: str = "qam16", seed: int
     tx = generate_symbols(modulation=modulation, seed=seed, n_symbols=1024)
     n = len(symbols)
     if n == 0:
-        return {"symbol_errors": None, "symbol_total": 0}
+        return {"symbol_errors": None, "symbol_total": 0, "symbol_error_rate": None, "frame_pos0_at": int(frame_pos0_at)}
     # Build expected sequence aligned to symbols.
     exp = np.empty(n, dtype=np.complex128)
     for i in range(n):
