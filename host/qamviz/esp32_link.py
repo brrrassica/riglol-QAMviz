@@ -23,9 +23,14 @@ class Esp32Link:
 
     def open(self):
         self.ser = serial.Serial(self.port, self.baud, timeout=self.timeout)
-        self.ser.setDTR(False); self.ser.setRTS(True); time.sleep(0.1)
-        self.ser.setRTS(False); time.sleep(0.2)
-        self.ser.reset_input_buffer()
+        try:
+            self.ser.setDTR(False); self.ser.setRTS(True); time.sleep(0.1)
+            self.ser.setRTS(False); time.sleep(0.2)
+            self.ser.reset_input_buffer()
+        except Exception:
+            self.ser.close()
+            self.ser = None
+            raise
         return self
 
     def close(self):
