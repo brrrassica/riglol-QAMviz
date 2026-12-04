@@ -75,6 +75,7 @@ def capture_channel(resource: str, source: str, out_npy: Path, points: int = 120
     out_npy.parent.mkdir(parents=True, exist_ok=True)
     mode = (mode or "norm").lower()
     stop_ok = None
+    run_ok = None
     if mode == "raw":
         # RAW requires stopped acquisition for stable deep-memory reads.
         stop = riglol("scpi", "--usb", "--timeout", "10", resource, ":STOP", timeout=15)
@@ -84,13 +85,15 @@ def capture_channel(resource: str, source: str, out_npy: Path, points: int = 120
     finally:
         if stop_ok is not None:
             # Leave the scope running for subsequent captures/workflows.
-            riglol("scpi", "--usb", "--timeout", "10", resource, ":RUN", timeout=15)
+            run = riglol("scpi", "--usb", "--timeout", "10", resource, ":RUN", timeout=15)
+            run_ok = run.returncode == 0
     return {
         "source": source,
         "path": str(out_npy),
         "mode": mode,
         "rc": p.returncode,
         "stop_ok": stop_ok,
+        "run_ok": run_ok,
         "stdout": p.stdout.strip(),
         "stderr": p.stderr.strip(),
     }

@@ -26,8 +26,17 @@ def cmd_doctor(args):
 
 
 def _pre_capture(resource: str):
-    for c in [":TIM:MODE MAIN", ":RUN"]:
-        riglol("scpi", "--usb", "--timeout", "10", resource, c, timeout=15)
+    results = []
+    for command in [":TIM:MODE MAIN", ":RUN"]:
+        p = riglol("scpi", "--usb", "--timeout", "10", resource, command, timeout=15)
+        results.append({
+            "command": command,
+            "ok": p.returncode == 0,
+            "rc": p.returncode,
+            "stdout": p.stdout.strip(),
+            "stderr": p.stderr.strip(),
+        })
+    return results
 
 
 def _maybe_esp32_status(port: str | None):
@@ -77,7 +86,7 @@ def cmd_capture(args):
         write_manifest(out, manifest)
         print(json.dumps(manifest, indent=2))
         return 2
-    _pre_capture(args.resource)
+    pre_capture = _pre_capture(args.resource)
     ch1 = out / "ch1.npy"
     ch2 = out / "ch2.npy"
     c1 = capture_channel(args.resource, "CHAN1", ch1, points=preset.points, mode=preset.mode)
@@ -90,10 +99,13 @@ def cmd_capture(args):
         "config": to_dict(preset),
         "config_hash": sha256_text(json.dumps(to_dict(preset), sort_keys=True)),
         "preflight": pre,
+        "pre_capture": pre_capture,
         "esp32": _maybe_esp32_status(args.esp32_port),
         "captures": [c1, c2],
     }
-    if c1["rc"] != 0 or c2["rc"] != 0:
+    raw_mode = str(preset.mode).lower() == "raw"
+    stop_failed = raw_mode and (c1.get("stop_ok") is False or c2.get("stop_ok") is False)
+    if c1["rc"] != 0 or c2["rc"] != 0 or stop_failed:
         manifest["status"] = "capture_failed"
         write_manifest(out, manifest)
         print(json.dumps(manifest, indent=2))
