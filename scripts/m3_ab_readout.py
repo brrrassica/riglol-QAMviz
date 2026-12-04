@@ -48,7 +48,7 @@ def main():
         lines.append(f"- `{' '.join(r['cmd'])}`: rc={r['rc']} elapsed={r['elapsed_ms']:.1f} ms value={r['stdout']!r}")
     lines += ["", "## Parallel (`riglol measure --json`)", "", f"Command elapsed: {par['elapsed_ms']:.1f} ms, rc={par['rc']}", ""]
     if report:
-        lines.append(f"Workspace: {report.get('workspace')} overall_elapsed_ms={report.get('elapsed_ms')}")
+        lines.append(f"Workspace: {report.get('workspace')} overall_elapsed_ms={report.get('overall_elapsed_ms', report.get('elapsed_ms'))}")
         for r in report.get("results", []):
             lines.append(f"- {r.get('label')} [{r.get('instrument_type')}] cmd={r.get('command')} elapsed_ms={r.get('elapsed_ms')} value={r.get('value')!r} error={r.get('error')!r}")
     else:

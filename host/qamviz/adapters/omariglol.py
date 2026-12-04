@@ -75,7 +75,8 @@ def parse_measure_report(report: dict[str, Any]) -> dict[str, Any]:
             "ok": r.get("error") is None,
         })
     elapsed = [float(r.get("elapsed_ms", 0.0) or 0.0) for r in rows]
-    overall = float(report.get("elapsed_ms", 0.0) or 0.0)
+    overall_raw = report.get("overall_elapsed_ms", report.get("elapsed_ms", 0.0))
+    overall = float(overall_raw or 0.0)
     max_elapsed = max(elapsed) if elapsed else 0.0
     sum_elapsed = sum(elapsed)
     return {
