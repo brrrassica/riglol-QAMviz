@@ -65,4 +65,4 @@ class Esp32Link:
         for m in reversed(msgs):
             if m.get("cmd") == "status":
                 return Esp32Status(ok=bool(m.get("ok")), raw=m)
-        return Esp32Status(ok=False, raw={"messages": msgs})
+        return Esp32Status(ok=False, raw={"cmd": "status", "ok": False, "messages": msgs})

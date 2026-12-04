@@ -121,14 +121,27 @@ def sync_and_sample(z: np.ndarray, sps: int = 8, modulation: str = "qam16", seed
         return sym_out, info
 
     sym_out = sample_symbols(zf, sps=sps, modulation=modulation, shape="rect")
-    return sym_out, {"sync": "blind", "offset_samples": None, "corr_score": float(best["score"])}
+    return sym_out, {
+        "sync": "blind",
+        "offset_samples": None,
+        "symbol_start": None,
+        "frame_pos_at_start": None,
+        "frame_pos0_at": None,
+        "corr_score": float(best["score"]),
+    }
 
 
 def compute_evm(symbols: np.ndarray, ideal: np.ndarray | None = None, modulation: str = "qam16"):
     if ideal is None:
         ideal = ideal_for(modulation)
     if len(symbols) == 0:
-        return {"evm_percent": None, "n": 0}, symbols, symbols
+        return {
+            "evm_percent": None,
+            "snr_db_est": None,
+            "n": 0,
+            "mean_mag_err": None,
+            "mean_phase_err_deg": None,
+        }, symbols, symbols
     sym = symbols.copy()
     for _ in range(10):
         idx = np.argmin(np.abs(sym[:, None] - ideal[None, :]) ** 2, axis=1)
