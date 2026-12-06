@@ -22,6 +22,8 @@ class Esp32Link:
         self.ser = None
 
     def open(self):
+        if self.ser is not None:
+            self.close()
         self.ser = serial.Serial(self.port, self.baud, timeout=self.timeout)
         try:
             self.ser.setDTR(False); self.ser.setRTS(True); time.sleep(0.1)
