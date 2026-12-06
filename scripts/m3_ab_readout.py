@@ -57,7 +57,11 @@ def main():
             lines.append(f"Stderr: {par['stderr'][:500]}")
     lines += ["", "## Notes", "", "- Expect overall parallel time ~ max(per-instrument), not sum.", "- Full proof requires tagged omariglol release containing f1cb86f and attached instruments.", ""]
     out.write_text("\n".join(lines))
-    print(json.dumps({"ok": par["rc"] == 0, "out": str(out), "sequential_total_ms": seq_total, "parallel_ms": par["elapsed_ms"]}, indent=2))
+    seq_ok = all(r["rc"] == 0 for r in seq)
+    print(json.dumps({"ok": par["rc"] == 0 and seq_ok, "out": str(out),
+                      "sequential_total_ms": seq_total, "parallel_ms": par["elapsed_ms"],
+                      "parallel_rc": par["rc"],
+                      "sequential_rcs": [r["rc"] for r in seq]}, indent=2))
 
 
 if __name__ == "__main__":

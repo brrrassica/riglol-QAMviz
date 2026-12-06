@@ -51,9 +51,9 @@ def training_bits(frame_pos: int, qam64: bool) -> int:
     return (frame_pos * 5 + 3) & 0x0F
 
 
-def generate_symbols(modulation: str = "qam16", seed: int = 42, n_symbols: int = 1024) -> np.ndarray:
+def generate_symbols(modulation: str = "qam16", seed: int | None = 42, n_symbols: int = 1024) -> np.ndarray:
     is64 = str(modulation).lower() == "qam64"
-    prbs = Prbs7(seed if seed else 42)
+    prbs = Prbs7(42 if seed is None else seed)
     out = np.empty(n_symbols, dtype=np.complex128)
     for i in range(n_symbols):
         frame_pos = i % 1024

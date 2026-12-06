@@ -121,7 +121,8 @@ def cmd_capture(args):
         ser["ser_valid"] = True
         metrics.update({k: v for k, v in ser.items()})
     else:
-        metrics.update({"symbol_errors": None, "symbol_total": int(len(sym_aligned)), "symbol_error_rate": None, "ser_valid": False, "ser_reason": "blind_sync"})
+        metrics.update({"symbol_errors": None, "symbol_total": int(len(sym_aligned)), "symbol_error_rate": None,
+                        "frame_pos0_at": sync_info.get("frame_pos0_at"), "ser_valid": False, "ser_reason": "blind_sync"})
     evm_pct = metrics.get("evm_percent")
     evm_txt = f"{evm_pct:.2f}%" if evm_pct is not None else "n/a"
     plot_constellation(sym_aligned, out / "constellation.png",
