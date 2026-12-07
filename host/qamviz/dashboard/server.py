@@ -155,9 +155,11 @@ app = create_app(demo=demo_mode)
 def run(host: str = "127.0.0.1", port: int = 8765, demo: bool = False) -> None:
     import uvicorn
 
-    # When demo requested, set env so the app factory picks it up under uvicorn's import string.
+    # Explicit demo parameter wins over the ambient QAMVIZ_DASHBOARD_DEMO env var.
+    global app
     if demo:
         os.environ["QAMVIZ_DASHBOARD_DEMO"] = "1"
-        global app
-        app = create_app(demo=True)
+    else:
+        os.environ.pop("QAMVIZ_DASHBOARD_DEMO", None)
+    app = create_app(demo=demo)
     uvicorn.run(app, host=host, port=port, reload=False, log_level="info")
