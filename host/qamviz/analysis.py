@@ -45,10 +45,10 @@ def _best_phase(symn: np.ndarray, ideal: np.ndarray) -> tuple[np.ndarray, float]
     return best, best_ph
 
 
-def sample_symbols(z: np.ndarray, sps: int = 8, modulation: str = "qam16", shape: str = "rect") -> np.ndarray:
+def sample_symbols(z: np.ndarray, sps: int = 8, modulation: str = "qam16", shape: str = "rect", beta: float = 0.35) -> np.ndarray:
     if sps < 1:
         raise ValueError(f"sps must be >= 1, got {sps}")
-    zf = matched_filter(z, sps=sps, shape=shape)
+    zf = matched_filter(z, sps=sps, shape=shape, beta=beta)
     ideal = ideal_for(modulation)
     best = None
     best_score = -1e18
@@ -70,7 +70,7 @@ def sample_symbols(z: np.ndarray, sps: int = 8, modulation: str = "qam16", shape
     return best
 
 
-def sync_and_sample(z: np.ndarray, sps: int = 8, modulation: str = "qam16", seed: int = 42, shape: str = "rect"):
+def sync_and_sample(z: np.ndarray, sps: int = 8, modulation: str = "qam16", seed: int = 42, shape: str = "rect", beta: float = 0.35):
     """Try TX-sequence correlation; fall back to blind symbol sampling.
 
     Searches a 32-symbol window over the full 1024-symbol generated TX sequence,
@@ -78,7 +78,7 @@ def sync_and_sample(z: np.ndarray, sps: int = 8, modulation: str = "qam16", seed
     """
     if sps < 1:
         raise ValueError(f"sps must be >= 1, got {sps}")
-    zf = matched_filter(z, sps=sps, shape=shape)
+    zf = matched_filter(z, sps=sps, shape=shape, beta=beta)
     ideal = ideal_for(modulation)
     tx = generate_symbols(modulation=modulation, seed=seed, n_symbols=1024)
     win_len = 32
@@ -120,7 +120,7 @@ def sync_and_sample(z: np.ndarray, sps: int = 8, modulation: str = "qam16", seed
         }
         return sym_out, info
 
-    sym_out = sample_symbols(zf, sps=sps, modulation=modulation, shape="rect")
+    sym_out = sample_symbols(zf, sps=sps, modulation=modulation, shape="rect", beta=beta)
     return sym_out, {
         "sync": "blind",
         "offset_samples": None,

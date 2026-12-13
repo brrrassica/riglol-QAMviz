@@ -24,10 +24,17 @@ def rrc_taps(sps: int = 8, span_symbols: int = 8, beta: float = 0.35) -> np.ndar
 
 
 def matched_filter(z: np.ndarray, sps: int = 8, shape: str = "rect", beta: float = 0.35) -> np.ndarray:
+    if sps < 1:
+        raise ValueError(f"sps must be >= 1, got {sps}")
     shape = str(shape).lower()
-    if shape not in ("rrc", "root_raised_cosine", "root-raised-cosine"):
-        return z
-    h = rrc_taps(sps=sps, span_symbols=8, beta=beta)
+    if shape in ("rect", "rectangular"):
+        # Matched filter for a rectangular TX pulse is an integrate-and-dump:
+        # a boxcar of one symbol period.
+        h = np.ones(sps, dtype=np.float64) / float(sps)
+    elif shape in ("rrc", "root_raised_cosine", "root-raised-cosine"):
+        h = rrc_taps(sps=sps, span_symbols=8, beta=beta)
+    else:
+        raise ValueError(f"unsupported pulse shape {shape!r}; supported: rect, rrc")
     # Filter I and Q separately (linear filter).
     i = np.convolve(np.real(z), h, mode="same")
     q = np.convolve(np.imag(z), h, mode="same")
