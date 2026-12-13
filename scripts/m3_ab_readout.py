@@ -35,9 +35,11 @@ def main():
 
     par = run([RIGLOL, "measure", "--json", "--workspace", args.workspace], timeout=60)
     report = None
+    parse_ok = False
     if par["rc"] == 0:
         try:
             report = json.loads(par["stdout"])
+            parse_ok = True
         except Exception:
             pass
 
@@ -58,9 +60,9 @@ def main():
     lines += ["", "## Notes", "", "- Expect overall parallel time ~ max(per-instrument), not sum.", "- Full proof requires tagged omariglol release containing f1cb86f and attached instruments.", ""]
     out.write_text("\n".join(lines))
     seq_ok = all(r["rc"] == 0 for r in seq)
-    print(json.dumps({"ok": par["rc"] == 0 and seq_ok, "out": str(out),
+    print(json.dumps({"ok": par["rc"] == 0 and parse_ok and seq_ok, "out": str(out),
                       "sequential_total_ms": seq_total, "parallel_ms": par["elapsed_ms"],
-                      "parallel_rc": par["rc"],
+                      "parallel_rc": par["rc"], "parallel_parse_ok": parse_ok,
                       "sequential_rcs": [r["rc"] for r in seq]}, indent=2))
 
 

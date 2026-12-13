@@ -73,8 +73,10 @@ def parse_ieee4882_block(data: bytes) -> bytes:
 
 def parse_vna_records(payload: bytes) -> list[dict]:
     if len(payload) % RECORD_SIZE != 0:
-        # Be tolerant: truncate trailing incomplete record but report via caller if needed.
-        payload = payload[: len(payload) - (len(payload) % RECORD_SIZE)]
+        raise ValueError(
+            f"truncated NanoVNA payload: {len(payload)} bytes is not a multiple of "
+            f"{RECORD_SIZE}; {len(payload) % RECORD_SIZE} trailing byte(s) would be dropped"
+        )
     out = []
     for (freq_hz, re, im) in RECORD_STRUCT.iter_unpack(payload):
         out.append({"freq_hz": int(freq_hz), "re": float(re), "im": float(im)})
