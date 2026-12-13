@@ -46,20 +46,35 @@ class Esp32Link:
     def __exit__(self, exc_type, exc, tb):
         self.close()
 
-    def command(self, obj: dict, wait: float = 0.3) -> list[dict]:
+    def command(self, obj: dict, wait: float = 0.3, idle: float = 0.2, max_wait: float = 2.0) -> list[dict]:
+        """Send a JSON command and drain replies until the line goes idle.
+
+        Instead of a fixed sleep, keep reading until no bytes have arrived for
+        `idle` seconds after the first reply, or `max_wait` seconds elapse.
+        `wait` is kept for compatibility and used as the minimum idle window.
+        """
         if not self.ser:
             raise RuntimeError("serial not open")
         self.ser.write((json.dumps(obj) + "\n").encode())
-        time.sleep(wait)
         out = []
-        while self.ser.in_waiting:
-            line = self.ser.readline().decode("utf-8", errors="replace").strip()
-            if not line:
+        start = time.monotonic()
+        deadline = start + max_wait
+        last_rx = None
+        idle_gap = max(idle, wait)
+        while time.monotonic() < deadline:
+            if self.ser.in_waiting:
+                line = self.ser.readline().decode("utf-8", errors="replace").strip()
+                if not line:
+                    continue
+                try:
+                    out.append(json.loads(line))
+                except Exception:
+                    out.append({"ok": False, "raw": line})
+                last_rx = time.monotonic()
                 continue
-            try:
-                out.append(json.loads(line))
-            except Exception:
-                out.append({"ok": False, "raw": line})
+            if last_rx is not None and time.monotonic() - last_rx >= idle_gap:
+                break
+            time.sleep(0.01)
         return out
 
     def status(self) -> Esp32Status:

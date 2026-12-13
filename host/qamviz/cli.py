@@ -39,14 +39,27 @@ def _pre_capture(resource: str):
     return results
 
 
-def _maybe_esp32_status(port: str | None):
+def _maybe_esp32_configure(port: str | None, preset):
+    """Apply the preset to the ESP32 generator, then report its status."""
     if not port:
         return None
     try:
         from .esp32_link import Esp32Link
         with Esp32Link(port=port) as link:
+            configure = link.command({
+                "cmd": "configure",
+                "modulation": preset.modulation,
+                "symbol_rate": preset.symbol_rate,
+                "sps": preset.sps,
+                "gain": preset.gain,
+                "shape": preset.shape,
+                "seed": preset.seed,
+            })
+            # configure only stores a pending config; restart applies it.
+            restart = link.command({"cmd": "restart"})
             st = link.status()
-            return {"port": port, "ok": st.ok, "status": st.raw}
+            return {"port": port, "ok": st.ok, "configure": configure,
+                    "restart": restart, "status": st.raw}
     except Exception as e:
         return {"port": port, "ok": False, "error": str(e)}
 
@@ -100,7 +113,7 @@ def cmd_capture(args):
         "config_hash": sha256_text(json.dumps(to_dict(preset), sort_keys=True)),
         "preflight": pre,
         "pre_capture": pre_capture,
-        "esp32": _maybe_esp32_status(args.esp32_port),
+        "esp32": _maybe_esp32_configure(args.esp32_port, preset),
         "captures": [c1, c2],
     }
     raw_mode = str(preset.mode).lower() == "raw"
