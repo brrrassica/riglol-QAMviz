@@ -1,6 +1,6 @@
 from __future__ import annotations
 import numpy as np
-from .tx_model import generate_symbols, training_sequence
+from .tx_model import generate_symbols, modulation_kind, training_sequence
 from .pulse_shape import matched_filter
 
 IDEAL_16QAM = np.array([complex(i, q) for i in [-3, -1, 1, 3] for q in [-3, -1, 1, 3]], dtype=np.complex128) / np.sqrt(10)
@@ -8,7 +8,7 @@ IDEAL_64QAM = np.array([complex(i, q) for i in [-7, -5, -3, -1, 1, 3, 5, 7] for 
 
 
 def ideal_for(modulation: str) -> np.ndarray:
-    return IDEAL_64QAM if str(modulation).lower() == "qam64" else IDEAL_16QAM
+    return IDEAL_64QAM if modulation_kind(modulation) == "qam64" else IDEAL_16QAM
 
 
 def load_iq(ch1_npy: str, ch2_npy: str):

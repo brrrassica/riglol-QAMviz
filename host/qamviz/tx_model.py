@@ -1,6 +1,22 @@
 from __future__ import annotations
 import numpy as np
 
+# Modulations the host analysis chain can model. The 256-QAM firmware uses a
+# different PRNG and Gray mapping, so treating it as 16-QAM (the old fallback)
+# produced silently wrong references; reject it loudly until it is implemented.
+SUPPORTED_MODULATIONS = ("qam16", "qam64")
+
+
+def modulation_kind(modulation: str) -> str:
+    """Normalize a modulation name, raising ValueError if it is unsupported."""
+    m = str(modulation).lower()
+    if m in SUPPORTED_MODULATIONS:
+        return m
+    raise ValueError(
+        f"unsupported modulation {modulation!r}; supported: {', '.join(SUPPORTED_MODULATIONS)}"
+    )
+
+
 # Mirror firmware PRBS7 (firmware/esp32_qamgen/src/prbs.cpp)
 class Prbs7:
     def __init__(self, seed: int = 42):
@@ -52,7 +68,7 @@ def training_bits(frame_pos: int, qam64: bool) -> int:
 
 
 def generate_symbols(modulation: str = "qam16", seed: int | None = 42, n_symbols: int = 1024) -> np.ndarray:
-    is64 = str(modulation).lower() == "qam64"
+    is64 = modulation_kind(modulation) == "qam64"
     prbs = Prbs7(42 if seed is None else seed)
     out = np.empty(n_symbols, dtype=np.complex128)
     for i in range(n_symbols):
@@ -66,7 +82,7 @@ def generate_symbols(modulation: str = "qam16", seed: int | None = 42, n_symbols
 
 
 def training_sequence(modulation: str = "qam16", length: int = 32) -> np.ndarray:
-    is64 = str(modulation).lower() == "qam64"
+    is64 = modulation_kind(modulation) == "qam64"
     out = np.empty(length, dtype=np.complex128)
     for i in range(length):
         bits = training_bits(i, is64)
