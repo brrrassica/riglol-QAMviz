@@ -99,6 +99,25 @@ def cmd_capture(args):
         write_manifest(out, manifest)
         print(json.dumps(manifest, indent=2))
         return 2
+    # Apply the preset to the generator before taking data, otherwise the
+    # capture reflects the old generator config. configure only stores a
+    # pending config, so _maybe_esp32_configure also restarts it.
+    esp32 = _maybe_esp32_configure(args.esp32_port, preset)
+    if args.esp32_port and esp32 and not esp32.get("ok"):
+        manifest = {
+            "schema": "qamviz.session/0.2",
+            "created_utc": now_utc(),
+            "git_head": _git_head(),
+            "resource": args.resource,
+            "config": to_dict(preset),
+            "config_hash": sha256_text(json.dumps(to_dict(preset), sort_keys=True)),
+            "preflight": pre,
+            "esp32": esp32,
+            "status": "esp32_failed",
+        }
+        write_manifest(out, manifest)
+        print(json.dumps(manifest, indent=2))
+        return 1
     pre_capture = _pre_capture(args.resource)
     ch1 = out / "ch1.npy"
     ch2 = out / "ch2.npy"
@@ -112,8 +131,8 @@ def cmd_capture(args):
         "config": to_dict(preset),
         "config_hash": sha256_text(json.dumps(to_dict(preset), sort_keys=True)),
         "preflight": pre,
+        "esp32": esp32,
         "pre_capture": pre_capture,
-        "esp32": _maybe_esp32_configure(args.esp32_port, preset),
         "captures": [c1, c2],
     }
     raw_mode = str(preset.mode).lower() == "raw"
