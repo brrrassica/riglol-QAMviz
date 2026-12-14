@@ -1,9 +1,15 @@
 #include "ctrl_uart.h"
 #include "dac_output.h"
 #include "qam_mapper.h"
+#include <math.h>
 #include <stdlib.h>
 
 static String g_line;
+
+// A JSON number ends at the end of the document, whitespace, or a delimiter.
+static bool json_value_end(char c) {
+  return c == '\0' || c == ' ' || c == '\t' || c == ',' || c == '}';
+}
 
 static bool json_get_string(const String &s, const char *key, char *out, size_t outLen) {
   String pat = String("\"") + key + "\"";
@@ -30,9 +36,21 @@ static bool json_get_u32(const String &s, const char *key, uint32_t &out) {
   int i = colon + 1;
   while (i < (int)s.length() && (s[i] == ' ' || s[i] == '\t')) i++;
   if (i >= (int)s.length()) return false;
-  char *endp = nullptr;
-  out = strtoul(s.c_str() + i, &endp, 10);
-  return endp != s.c_str() + i;
+  const char *p = s.c_str() + i;
+  // Reject a leading '-' (strtoul would wrap it to a huge unsigned value) and
+  // anything that is not a digit.
+  if (*p < '0' || *p > '9') return false;
+  uint32_t v = 0;
+  while (*p >= '0' && *p <= '9') {
+    uint32_t d = (uint32_t)(*p - '0');
+    if (v > (0xFFFFFFFFu - d) / 10u) return false;  // overflow
+    v = v * 10u + d;
+    p++;
+  }
+  // Reject trailing garbage such as "8foo".
+  if (!json_value_end(*p)) return false;
+  out = v;
+  return true;
 }
 
 static bool json_get_float(const String &s, const char *key, float &out) {
@@ -43,9 +61,15 @@ static bool json_get_float(const String &s, const char *key, float &out) {
   if (colon < 0) return false;
   int i = colon + 1;
   while (i < (int)s.length() && (s[i] == ' ' || s[i] == '\t')) i++;
+  const char *p = s.c_str() + i;
   char *endp = nullptr;
-  out = strtof(s.c_str() + i, &endp);
-  return endp != s.c_str() + i;
+  float v = strtof(p, &endp);
+  if (endp == p) return false;
+  // Reject trailing garbage ("0.8x") and non-finite values (nan/inf).
+  if (!json_value_end(*endp)) return false;
+  if (!isfinite(v)) return false;
+  out = v;
+  return true;
 }
 
 static void emit_status(const QamConfig &cfg) {
@@ -87,6 +111,14 @@ void ctrl_uart_poll(QamConfig &active, QamConfig &pending, bool &pendingValid) {
         json_get_u32(s, "sps", c.sps);
         json_get_u32(s, "seed", c.seed);
         json_get_float(s, "gain", c.gain);
+        if (strcmp(c.modulation, "qam16") != 0 && strcmp(c.modulation, "qam64") != 0) {
+          emit_err("configure", "unsupported modulation");
+          continue;
+        }
+        if (strcmp(c.shape, "rect") != 0 && strcmp(c.shape, "rrc") != 0) {
+          emit_err("configure", "unsupported shape");
+          continue;
+        }
         if (c.sps == 0) c.sps = 8;
         if (c.symbol_rate == 0) c.symbol_rate = 20000;
         if (!(c.gain > 0.0f) || c.gain > 1.0f) c.gain = 0.8f;
