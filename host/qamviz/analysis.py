@@ -120,7 +120,10 @@ def sync_and_sample(z: np.ndarray, sps: int = 8, modulation: str = "qam16", seed
         }
         return sym_out, info
 
-    sym_out = sample_symbols(zf, sps=sps, modulation=modulation, shape="rect", beta=beta)
+    # Pass the raw signal: sample_symbols applies the caller's matched filter
+    # itself, so filtering zf again would double-filter (and hardcoding rect
+    # would discard --shape/--rrc_beta).
+    sym_out = sample_symbols(z, sps=sps, modulation=modulation, shape=shape, beta=beta)
     return sym_out, {
         "sync": "blind",
         "offset_samples": None,
