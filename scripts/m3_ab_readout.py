@@ -14,7 +14,12 @@ RIGLOL = os.environ.get("RIGLOL_BIN") or shutil.which("riglol") or os.path.expan
 
 def run(cmd, timeout=30):
     t0 = time.perf_counter()
-    p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    except (subprocess.TimeoutExpired, FileNotFoundError) as e:
+        dt = (time.perf_counter() - t0) * 1000.0
+        return {"cmd": cmd, "rc": -1, "elapsed_ms": dt, "stdout": "",
+                "stderr": f"{type(e).__name__}: {e}"}
     dt = (time.perf_counter() - t0) * 1000.0
     return {"cmd": cmd, "rc": p.returncode, "elapsed_ms": dt, "stdout": p.stdout.strip(), "stderr": p.stderr.strip()}
 

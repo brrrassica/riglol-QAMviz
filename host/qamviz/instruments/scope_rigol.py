@@ -8,8 +8,19 @@ def _riglol_bin() -> str:
 
 
 def riglol(*args: str, timeout: int = 30) -> subprocess.CompletedProcess:
+    """Run riglol, turning timeouts/missing binary into a structured failure.
+
+    Returns a CompletedProcess with a negative returncode and the error in
+    stderr instead of raising, so callers (doctor, preflight_capture,
+    capture_channel) keep their normal manifest/exit-code paths.
+    """
     cmd = [_riglol_bin(), *args]
-    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(cmd, -1, stdout="", stderr=f"riglol timed out after {timeout}s")
+    except FileNotFoundError as e:
+        return subprocess.CompletedProcess(cmd, -1, stdout="", stderr=f"riglol not found: {e}")
 
 
 def doctor(resource: str | None = None) -> dict:

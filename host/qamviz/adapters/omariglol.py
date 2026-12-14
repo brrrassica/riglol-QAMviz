@@ -22,8 +22,14 @@ def _riglol_bin() -> str:
 
 
 def riglol(*args: str, timeout: int = 30) -> subprocess.CompletedProcess:
+    """Run riglol; timeouts/missing binary become rc=-1 with stderr set."""
     cmd = [_riglol_bin(), *args]
-    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(cmd, -1, stdout="", stderr=f"riglol timed out after {timeout}s")
+    except FileNotFoundError as e:
+        return subprocess.CompletedProcess(cmd, -1, stdout="", stderr=f"riglol not found: {e}")
 
 
 def workspace_create(name: str) -> dict[str, Any]:
