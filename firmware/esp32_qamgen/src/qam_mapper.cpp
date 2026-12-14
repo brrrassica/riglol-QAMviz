@@ -1,6 +1,7 @@
 #include "qam_mapper.h"
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 static uint8_t code_from_norm(float x, float gain) {
   float v = 128.0f + gain * 127.0f * x;
@@ -9,15 +10,21 @@ static uint8_t code_from_norm(float x, float gain) {
   return (uint8_t)lroundf(v);
 }
 
+// PAM level tables indexed by the binary label g (the transmitted bits).
+// The level for a label is the natural level at index inv_gray(g), so the
+// labels of adjacent levels differ by exactly one bit (true Gray mapping).
+// Note: this does NOT make every single-bit flip land on an adjacent level -
+// that is impossible for a hypercube mapped onto a line and is not the Gray
+// property.
+static const int kPam4Levels[4] = {-3, -1, 3, 1};
+static const int kPam8Levels[8] = {-7, -5, -1, -3, 7, 5, 1, 3};
+
 static int pam4_gray_to_level(uint8_t g2) {
-  static const int levels[4] = {-3, -1, 3, 1}; // 00,01,11,10
-  return levels[g2 & 0x3];
+  return kPam4Levels[g2 & 0x3];
 }
 
 static int pam8_gray_to_level(uint8_t g3) {
-  // Gray 3-bit -> levels {-7,-5,-3,-1,+1,+3,+5,+7}
-  static const int levels[8] = {-7, -5, -1, -3, 7, 5, 1, 3};
-  return levels[g3 & 0x7];
+  return kPam8Levels[g3 & 0x7];
 }
 
 IqCode qam16_map(uint8_t bits4, float gain) {
@@ -57,6 +64,18 @@ IqCode symbol_to_codes(const QamConfig &cfg, uint16_t symbolIndex, Prbs7 &prbs) 
   return is64 ? qam64_map(bits, cfg.gain) : qam16_map(bits, cfg.gain);
 }
 
+// True Gray mapping: labels of adjacent PAM levels differ by exactly one bit.
+static bool pam_gray_adjacency(const int *levels, int n) {
+  for (int a = 0; a < n; ++a) {
+    for (int b = a + 1; b < n; ++b) {
+      if (abs(levels[a] - levels[b]) != 2) continue;  // not adjacent levels
+      int x = a ^ b;
+      if (x == 0 || (x & (x - 1)) != 0) return false;
+    }
+  }
+  return true;
+}
+
 bool qam_selftest(char *out, size_t outLen) {
   // 16-QAM known vectors: 00,00 => -3,-3; 11,11 => +3,+3
   IqCode c16_00 = qam16_map(0x0, 0.8f);
@@ -68,7 +87,8 @@ bool qam_selftest(char *out, size_t outLen) {
   IqCode c16_03 = qam16_map(0x3, 0.8f); // 0011: I=00, Q=11
   int step_q = (int)c16_03.q - (int)c16_01.q;
   int step_i = (int)c16_03.i - (int)c16_01.i;
-  bool ok16_gray = (step_i == 0) && (step_q > 30) && (step_q < 90);
+  bool ok16_gray = (step_i == 0) && (step_q > 30) && (step_q < 90) &&
+                   pam_gray_adjacency(kPam4Levels, 4);
   ok16 = ok16 && ok16_gray;
 
   // 64-QAM known vectors: 000,000 => -7,-7; 111,111 => +3,+3 (Gray mapping:
@@ -81,7 +101,8 @@ bool qam_selftest(char *out, size_t outLen) {
   IqCode c64_01 = qam64_map(0x01, 0.8f); // 000|001: Q label 000 -> 001
   int step64_q = (int)c64_01.q - (int)c64_00.q;
   int step64_i = (int)c64_01.i - (int)c64_00.i;
-  bool ok64_gray = (step64_i == 0) && (step64_q > 20) && (step64_q < 45);
+  bool ok64_gray = (step64_i == 0) && (step64_q > 20) && (step64_q < 45) &&
+                   pam_gray_adjacency(kPam8Levels, 8);
   ok64 = ok64 && ok64_gray;
 
   // PRBS7 deterministic first-N check (seed 0x7f).

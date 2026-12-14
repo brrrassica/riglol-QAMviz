@@ -39,8 +39,13 @@ class Prbs7:
         return v
 
 
+# PAM level tables indexed by the binary label g (mirrors esp32_qamgen
+# qam_mapper.cpp). The level for a label is the natural level at index
+# inv_gray(g), so the labels of adjacent levels differ by exactly one bit.
+# This does not make every single-bit flip land on an adjacent level; that is
+# impossible on a line and is not what Gray coding guarantees.
 def _pam4_gray_to_level(g2: int) -> int:
-    levels = [-3, -1, 3, 1]  # 00,01,11,10
+    levels = [-3, -1, 3, 1]
     return levels[g2 & 0x3]
 
 
