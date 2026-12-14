@@ -29,7 +29,7 @@ M1 closeout pass. Core MVP features compile/upload/smoke-test on ESP32 ECO1 rev 
 {"cmd":"selftest"}
 ```
 
-`configure` stores a pending config; it is applied on `start` or `restart`.
+`configure` stores a pending config; it is applied on `start` or `restart`. `modulation` must be `qam16`/`qam64` and `shape` must be `rect`/`rrc`; malformed numeric fields (negative, overflow, trailing garbage, `nan`/`inf`) are rejected and the pending config is not stored.
 
 ## Build / upload
 

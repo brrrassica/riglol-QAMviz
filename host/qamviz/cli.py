@@ -171,7 +171,13 @@ def cmd_capture(args):
 
 
 def cmd_live(args):
-    from .dashboard.server import run as run_dashboard
+    try:
+        from .dashboard.server import run as run_dashboard
+    except ModuleNotFoundError as e:
+        raise SystemExit(
+            "error: the live dashboard needs optional dependencies; "
+            "install with: python3 -m pip install fastapi 'uvicorn[standard]'"
+        ) from e
     print(json.dumps({"ok": True, "dashboard": True, "host": args.host, "port": args.port, "preset": args.preset, "demo": bool(args.demo), "note": "M6 scaffold: serves dashboard UI; live instrument streaming not yet wired"}))
     run_dashboard(host=args.host, port=args.port, demo=bool(args.demo))
     return 0

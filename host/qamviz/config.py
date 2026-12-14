@@ -36,10 +36,18 @@ def get_preset(name: str) -> CaptureConfig:
         if key not in data:
             raise SystemExit(f"error: preset '{name}' missing required field '{key}' in {cfg_path}")
     try:
-        symbol_rate = int(data["symbol_rate"])
-        sps = int(data["sps"])
-        points = int(data.get("points", 1200))
-        seed = int(data.get("seed", 42))
+        def _to_int(key, raw):
+            # int() would silently accept booleans and truncate 8.9 to 8.
+            if isinstance(raw, bool):
+                raise ValueError(f"'{key}' must be an integer, got boolean {raw!r}")
+            if isinstance(raw, float) and not raw.is_integer():
+                raise ValueError(f"'{key}' must be an integer, got {raw!r}")
+            return int(raw)
+
+        symbol_rate = _to_int("symbol_rate", data["symbol_rate"])
+        sps = _to_int("sps", data["sps"])
+        points = _to_int("points", data.get("points", 1200))
+        seed = _to_int("seed", data.get("seed", 42))
         gain = float(data.get("gain", 0.8))
         rrc_beta = float(data.get("rrc_beta", 0.35))
     except (TypeError, ValueError) as e:
