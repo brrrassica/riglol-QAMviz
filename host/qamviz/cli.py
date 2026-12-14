@@ -58,8 +58,12 @@ def _maybe_esp32_configure(port: str | None, preset):
             # configure only stores a pending config; restart applies it.
             restart = link.command({"cmd": "restart"})
             st = link.status()
-            return {"port": port, "ok": st.ok, "configure": configure,
-                    "restart": restart, "status": st.raw}
+            # A reply is required and every reply must be ok: status alone can
+            # look healthy even when configure/restart were rejected.
+            configure_ok = bool(configure) and all(bool(m.get("ok")) for m in configure)
+            restart_ok = bool(restart) and all(bool(m.get("ok")) for m in restart)
+            return {"port": port, "ok": configure_ok and restart_ok and st.ok,
+                    "configure": configure, "restart": restart, "status": st.raw}
     except Exception as e:
         return {"port": port, "ok": False, "error": str(e)}
 

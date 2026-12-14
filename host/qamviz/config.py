@@ -3,6 +3,8 @@ from dataclasses import dataclass, asdict
 import json
 from pathlib import Path
 
+from .tx_model import modulation_kind
+
 @dataclass
 class CaptureConfig:
     preset: str = "lab16qam"
@@ -64,6 +66,16 @@ def get_preset(name: str) -> CaptureConfig:
     _check("points", points, points > 0, "points > 0")
     _check("gain", gain, 0.0 < gain <= 1.0, "0 < gain <= 1")
     _check("rrc_beta", rrc_beta, 0.0 <= rrc_beta < 1.0, "0 <= rrc_beta < 1")
+    try:
+        modulation_kind(str(data["modulation"]))
+    except ValueError as e:
+        raise SystemExit(f"error: preset '{name}' invalid field 'modulation': {e}") from e
+    shape = str(data.get("shape", "rect")).lower()
+    mode = str(data.get("mode", "norm")).lower()
+    if shape not in ("rect", "rrc"):
+        raise SystemExit(f"error: preset '{name}' invalid field 'shape'={shape!r}: expected rect or rrc")
+    if mode not in ("norm", "raw"):
+        raise SystemExit(f"error: preset '{name}' invalid field 'mode'={mode!r}: expected norm or raw")
 
     return CaptureConfig(
         preset=name,
@@ -72,8 +84,8 @@ def get_preset(name: str) -> CaptureConfig:
         sps=sps,
         points=points,
         seed=seed,
-        mode=str(data.get("mode", "norm")),
-        shape=str(data.get("shape", "rect")),
+        mode=mode,
+        shape=shape,
         gain=gain,
         rrc_beta=rrc_beta,
     )

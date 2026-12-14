@@ -20,7 +20,7 @@ The signals are viewed on a Rigol DS1054Z in X-Y mode as a constellation. The la
 | 64-QAM firmware | Done |
 | 256-QAM firmware (PRNG 128-symbol buffer) | Done |
 | Rigol X-Y capture workflow | Done (manual/SCPI) |
-| Host `qamviz` CLI | Planned |
+| Host `qamviz` CLI | Implemented (`doctor`, `capture`; `live` scaffold) |
 | omariglol simultaneous readout evidence | Planned |
 | NanoVNA S21 / RF station | Planned |
 | Live dashboard | Planned |

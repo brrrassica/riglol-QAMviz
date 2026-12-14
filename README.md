@@ -137,6 +137,10 @@ firmware/
   dac-16qam/     # 16-QAM generator
   dac-64qam/     # 64-QAM generator
   dac-256qam/    # 256-QAM generator
+  esp32_qamgen/  # serial-controlled I/Q generator firmware
+host/qamviz/     # host CLI, analysis, instruments, dashboard scaffold
+configs/         # capture presets
+scripts/         # bench helper scripts
 artifacts/
   env-report.json
 docs/            # GitHub Pages site
@@ -145,7 +149,7 @@ plans/           # gitignored local planning notes
 
 ## Roadmap
 
-- [ ] Host capture + constellation/EVM CLI (`qamviz`)
+- [x] Host capture + constellation/EVM CLI (`qamviz`)
 - [ ] omariglol simultaneous scope+VNA readout evidence
 - [ ] NanoVNA S21 passive filter characterization
 - [ ] Live local dashboard (constellation, EVM, I/Q/eye, VNA)
