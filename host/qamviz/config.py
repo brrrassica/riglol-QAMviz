@@ -35,17 +35,39 @@ def get_preset(name: str) -> CaptureConfig:
     for key in ("modulation", "symbol_rate", "sps"):
         if key not in data:
             raise SystemExit(f"error: preset '{name}' missing required field '{key}' in {cfg_path}")
+    try:
+        symbol_rate = int(data["symbol_rate"])
+        sps = int(data["sps"])
+        points = int(data.get("points", 1200))
+        seed = int(data.get("seed", 42))
+        gain = float(data.get("gain", 0.8))
+        rrc_beta = float(data.get("rrc_beta", 0.35))
+    except (TypeError, ValueError) as e:
+        raise SystemExit(f"error: preset '{name}' has an invalid numeric field in {cfg_path}: {e}") from e
+
+    def _check(key, value, ok, expected):
+        if not ok:
+            raise SystemExit(
+                f"error: preset '{name}' invalid field '{key}'={value!r} in {cfg_path}: expected {expected}"
+            )
+
+    _check("sps", sps, sps >= 1, "sps >= 1")
+    _check("symbol_rate", symbol_rate, symbol_rate > 0, "symbol_rate > 0")
+    _check("points", points, points > 0, "points > 0")
+    _check("gain", gain, 0.0 < gain <= 1.0, "0 < gain <= 1")
+    _check("rrc_beta", rrc_beta, 0.0 <= rrc_beta < 1.0, "0 <= rrc_beta < 1")
+
     return CaptureConfig(
         preset=name,
         modulation=str(data["modulation"]),
-        symbol_rate=int(data["symbol_rate"]),
-        sps=int(data["sps"]),
-        points=int(data.get("points", 1200)),
-        seed=int(data.get("seed", 42)),
+        symbol_rate=symbol_rate,
+        sps=sps,
+        points=points,
+        seed=seed,
         mode=str(data.get("mode", "norm")),
         shape=str(data.get("shape", "rect")),
-        gain=float(data.get("gain", 0.8)),
-        rrc_beta=float(data.get("rrc_beta", 0.35)),
+        gain=gain,
+        rrc_beta=rrc_beta,
     )
 
 def to_dict(cfg: CaptureConfig) -> dict:
