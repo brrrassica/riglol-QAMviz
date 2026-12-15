@@ -57,20 +57,28 @@ class Esp32Link:
             raise RuntimeError("serial not open")
         self.ser.write((json.dumps(obj) + "\n").encode())
         out = []
+        buf = bytearray()
         start = time.monotonic()
         deadline = start + max_wait
         last_rx = None
         idle_gap = max(idle, wait)
         while time.monotonic() < deadline:
             if self.ser.in_waiting:
-                line = self.ser.readline().decode("utf-8", errors="replace").strip()
-                if not line:
-                    continue
-                try:
-                    out.append(json.loads(line))
-                except Exception:
-                    out.append({"ok": False, "raw": line})
-                last_rx = time.monotonic()
+                # Accumulate bytes; a reply may arrive split across USB/UART
+                # chunks, so only parse once a full "\n"-terminated record is
+                # buffered. A trailing partial line is kept for the next read.
+                buf += self.ser.read(self.ser.in_waiting or 1)
+                while b"\n" in buf:
+                    line, _, rest = bytes(buf).partition(b"\n")
+                    buf = bytearray(rest)
+                    text = line.decode("utf-8", errors="replace").strip()
+                    if not text:
+                        continue
+                    try:
+                        out.append(json.loads(text))
+                    except Exception:
+                        out.append({"ok": False, "raw": text})
+                    last_rx = time.monotonic()
                 continue
             if last_rx is not None and time.monotonic() - last_rx >= idle_gap:
                 break
