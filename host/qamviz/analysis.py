@@ -66,7 +66,9 @@ def sample_symbols(z: np.ndarray, sps: int = 8, modulation: str = "qam16", shape
     if best is None:
         # No offset yields enough symbols; return symbol-rate samples anyway
         # so downstream metrics are never computed over sample-rate data.
-        best = _normalize(zf[::sps], ideal)
+        # Phase-align like the main path so residual rotation doesn't skew
+        # the decision-directed refinement in compute_evm().
+        best, _ = _best_phase(_normalize(zf[::sps], ideal), ideal)
     return best
 
 

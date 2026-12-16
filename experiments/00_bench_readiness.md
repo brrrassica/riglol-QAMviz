@@ -64,14 +64,12 @@ $RIG scpi --usb --timeout 10 "$A" ':RUN'
 
 ## Crisp capture pattern
 
-DS1054Z X-Y has no frame sync and no true variable persistence; free-running repaint smears. For a still capture:
+DS1054Z X-Y has no frame sync and no true variable persistence; free-running repaint smears. For a still capture, grab the screenshot **while the scope is still running** — pressing STOP in X-Y mode collapses the display to the last acquisition's points (see the DS1054Z X-Y caveat in README):
 
 ```bash
 $RIG scpi --usb --timeout 10 "$A" ':DISP:CLE'
 $RIG scpi --usb --timeout 10 "$A" ':RUN'; sleep 0.5
-$RIG scpi --usb --timeout 10 "$A" ':STOP'
 $RIG screenshot --usb --timeout 25 --command ':DISP:DATA? ON,OFF,PNG' "$A" /tmp/qam.png
-$RIG scpi --usb --timeout 10 "$A" ':RUN'
 ```
 
 ## Known caveats
@@ -79,5 +77,5 @@ $RIG scpi --usb --timeout 10 "$A" ':RUN'
 - **`:AUT` can leave DS1054Z stopped.** Follow `:AUT` with `:RUN`, or use `riglol autoscale`.
 - **USBTMC screenshot corruption.** `riglol screenshot --usb` can produce PNGs with corrupted IDAT/zlib tail on DS1054Z; salvage by partial IDAT decompression if needed.
 - **DAC evidence.** ADC2 self-readback on DAC pins is not valid analog evidence; use scope measurements.
-- **DAC ALTER rate.** In `DAC_CHANNEL_MODE_ALTER`, `freq_hz` is per-channel. For 160 kS/s per DAC, use `freq_hz = 160000`.
+- **DAC ALTER rate.** In `DAC_CHANNEL_MODE_ALTER`, `freq_hz` is the aggregate DMA rate and bytes alternate between channels, so each DAC converts at `freq_hz/2`. For 160 kS/s per DAC, use `freq_hz = 320000` (2 × per-DAC sample rate).
 - **Loaded bytes.** `dac_continuous_write_cyclically()` may load fewer bytes than supplied; treat `loaded` as authoritative.
