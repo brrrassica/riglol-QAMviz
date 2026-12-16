@@ -11,6 +11,14 @@ static bool json_value_end(char c) {
   return c == '\0' || c == ' ' || c == '\t' || c == ',' || c == '}';
 }
 
+// True if the key is present in the JSON document (with a value following).
+static bool json_has_key(const String &s, const char *key) {
+  String pat = String("\"") + key + "\"";
+  int k = s.indexOf(pat);
+  if (k < 0) return false;
+  return s.indexOf(':', k + pat.length()) >= 0;
+}
+
 static bool json_get_string(const String &s, const char *key, char *out, size_t outLen) {
   String pat = String("\"") + key + "\"";
   int k = s.indexOf(pat);
@@ -107,10 +115,14 @@ void ctrl_uart_poll(QamConfig &active, QamConfig &pending, bool &pendingValid) {
         QamConfig c = pendingValid ? pending : active;
         json_get_string(s, "modulation", c.modulation, sizeof(c.modulation));
         json_get_string(s, "shape", c.shape, sizeof(c.shape));
-        json_get_u32(s, "symbol_rate", c.symbol_rate);
-        json_get_u32(s, "sps", c.sps);
-        json_get_u32(s, "seed", c.seed);
-        json_get_float(s, "gain", c.gain);
+        // Reject present-but-malformed numeric fields (trailing garbage,
+        // overflow, nan/inf) instead of silently keeping the previous value.
+        bool ok = true;
+        if (json_has_key(s, "symbol_rate") && !json_get_u32(s, "symbol_rate", c.symbol_rate)) ok = false;
+        if (json_has_key(s, "sps") && !json_get_u32(s, "sps", c.sps)) ok = false;
+        if (json_has_key(s, "seed") && !json_get_u32(s, "seed", c.seed)) ok = false;
+        if (json_has_key(s, "gain") && !json_get_float(s, "gain", c.gain)) ok = false;
+        if (!ok) { emit_err("configure", "malformed numeric field"); continue; }
         if (strcmp(c.modulation, "qam16") != 0 && strcmp(c.modulation, "qam64") != 0) {
           emit_err("configure", "unsupported modulation");
           continue;
