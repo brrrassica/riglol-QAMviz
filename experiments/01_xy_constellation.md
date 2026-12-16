@@ -28,7 +28,7 @@ PYTHONPATH=host /tmp/opencode/qamviz-venv/bin/python -m qamviz capture \
 
 - 16-QAM: 16 compact clusters; EVM target <= 12.5% (M5 acceptance).
 - 64-QAM: 64 clusters; EVM target <= 8% (stretch <= 5%).
-- If X-Y smears: use `:DISP:TYPE DOTS`, `:DISP:CLE`, brief `:RUN`, then `:STOP` for crisp capture.
+- If X-Y smears: use `:DISP:TYPE DOTS`, `:DISP:CLE`, brief `:RUN`, then grab `:DISP:DATA?` while still running — `:STOP` collapses the X-Y display (see the DS1054Z X-Y caveat in README).
 
 ## Artifacts
 

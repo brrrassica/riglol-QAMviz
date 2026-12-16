@@ -26,7 +26,7 @@ Notes:
 - `qamviz capture` runs read-only preflight (`riglol` bin, `usb list`, resource visible). If preflight fails, it writes `session.json` with `status=preflight_failed` and exits `2`. Use `--force` only when you intentionally want to attempt capture anyway.
 - If `--esp32-port` is given, the preset (modulation, symbol rate, sps, gain, shape, seed) is sent to the generator and applied with `restart` after preflight and before any scope capture. If that fails, it writes `session.json` with `status=esp32_failed` and exits `1`.
 - Capture prelude sets `:TIM:MODE MAIN` and `:RUN` before `riglol capture`.
-- For crisp X-Y scope screenshots, use `:DISP:TYPE DOTS`, `:DISP:CLE`, brief `:RUN`, then `:STOP`. YT mode is required for waveform capture.
+- For crisp X-Y scope screenshots, use `:DISP:TYPE DOTS`, `:DISP:CLE`, brief `:RUN`, then grab `:DISP:DATA?` while still running — do not `:STOP` in X-Y mode (see the DS1054Z X-Y caveat in README). YT mode is required for waveform capture.
 
 ## Artifacts
 

@@ -77,14 +77,12 @@ $RIG scpi --usb --timeout 10 "$A" ':DISP:CLE'
 $RIG scpi --usb --timeout 10 "$A" ':RUN'
 ```
 
-For a crisp still capture:
+For a crisp still capture, grab the screenshot **while the scope is still running** — do **not** press STOP first (see the DS1054Z X-Y caveat below):
 
 ```bash
 $RIG scpi --usb --timeout 10 "$A" ':DISP:CLE'
 $RIG scpi --usb --timeout 10 "$A" ':RUN'; sleep 0.5
-$RIG scpi --usb --timeout 10 "$A" ':STOP'
 $RIG screenshot --usb --timeout 25 --command ':DISP:DATA? ON,OFF,PNG' "$A" /tmp/qam.png
-$RIG scpi --usb --timeout 10 "$A" ':RUN'
 ```
 
 ## DAC notes
@@ -96,7 +94,7 @@ $RIG scpi --usb --timeout 10 "$A" ':RUN'
 
 ## Known issues
 
-- **X-Y smear on DS1054Z**: no frame sync / no true variable persistence; free-running repaint smears. Use DOTS + clear + brief run + STOP for crisp captures.
+- **X-Y smear on DS1054Z**: no frame sync / no true variable persistence; free-running repaint smears. Use DOTS + clear + brief run, then grab the screenshot **while still running** — pressing STOP collapses the X-Y display to one acquisition's points (see README).
 - **omariglol screenshot corruption**: DS1054Z USBTMC screenshots may have corrupted PNG IDAT/zlib tail; can be salvaged by partial IDAT decompression.
 - **`:AUT` stops acquisition**: send `:RUN` after `:AUT`, or use `riglol autoscale`.
 - **256-QAM full-coverage buffer rollback**: full 256-symbol cyclic buffer experiment caused display issues; current 256-QAM uses PRNG 128-symbol buffer.
