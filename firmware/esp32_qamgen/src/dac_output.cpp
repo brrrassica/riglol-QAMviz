@@ -18,7 +18,7 @@ static char g_last_error[64] = "ok";
 static uint8_t g_buf[2048];
 static volatile uint32_t g_dma_convert_done_count = 0;
 static volatile uint32_t g_dma_stop_count = 0;
-static volatile uint32_t g_frame_pulse_every = 64; // default: 1024-symbol frame / 128-symbol buffer * 8 desc callbacks
+static volatile uint32_t g_frame_pulse_every = 32; // default: 1024-symbol frame = 1024*8*2 bytes / 512-byte descriptors
 
 static bool IRAM_ATTR on_dac_convert_done(dac_continuous_handle_t, const dac_event_data_t *, void *) {
   uint32_t n = ++g_dma_convert_done_count;
@@ -157,10 +157,10 @@ bool dac_output_start(const QamConfig &cfg) {
   g_dma_stop_count = 0;
   {
     const uint32_t sps = cfg.sps ? cfg.sps : 8;
-    const uint32_t symbols_per_buf = (uint32_t)((sizeof(g_buf) / 2) / sps);
-    const uint32_t bufs_per_frame = (symbols_per_buf > 0 && (1024 % symbols_per_buf) == 0) ? (1024 / symbols_per_buf) : 1;
-    // on_convert_done fires per DMA descriptor; desc_num=8.
-    g_frame_pulse_every = bufs_per_frame * 8;
+    // on_convert_done fires once per DMA descriptor (dcfg.buf_size bytes
+    // below), not once per ring slot; a 1024-symbol frame is
+    // 1024 * sps * 2 bytes of I/Q data.
+    g_frame_pulse_every = (1024u * sps * 2u) / 512u; // dcfg.buf_size = 512
   }
   dac_continuous_config_t dcfg = {};
   dcfg.chan_mask = DAC_CHANNEL_MASK_ALL;

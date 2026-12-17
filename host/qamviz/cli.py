@@ -154,7 +154,7 @@ def cmd_capture(args):
     metrics, sym_aligned, _ref = compute_evm(syms, ideal=ideal_for(preset.modulation), modulation=preset.modulation)
     if sync_info.get("sync") in ("training_corr", "sequence_corr"):
         ser = symbol_error_count(sym_aligned, modulation=preset.modulation, seed=preset.seed,
-                                 frame_pos0_at=sync_info.get("frame_pos0_at", 0))
+                                 frame_pos0_at=sync_info.get("frame_pos0_at", 0), sps=preset.sps)
         ser["ser_valid"] = True
         metrics.update({k: v for k, v in ser.items()})
     else:

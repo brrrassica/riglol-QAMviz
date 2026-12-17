@@ -72,18 +72,25 @@ def training_bits(frame_pos: int, qam64: bool) -> int:
     return (frame_pos * 5 + 3) & 0x0F
 
 
-def generate_symbols(modulation: str = "qam16", seed: int | None = 42, n_symbols: int = 1024) -> np.ndarray:
+def generate_symbols(
+    modulation: str = "qam16", seed: int | None = 42, n_symbols: int = 1024, sps: int = 8
+) -> np.ndarray:
     is64 = modulation_kind(modulation) == "qam64"
     prbs = Prbs7(42 if seed is None else seed)
-    out = np.empty(n_symbols, dtype=np.complex128)
-    for i in range(n_symbols):
-        frame_pos = i % 1024
-        if frame_pos < 32:
-            bits = training_bits(frame_pos, is64)
+    # The firmware transmits a cyclic DMA buffer of 1024/sps symbols
+    # (32 training + PRBS continuing only across that buffer) that repeats
+    # forever (dac_output.cpp build_buffer), so mirror that period here
+    # instead of drawing fresh PRBS bits for every logical frame position.
+    period = max(1, 1024 // sps)
+    buf = np.empty(period, dtype=np.complex128)
+    for i in range(period):
+        if i < 32:
+            bits = training_bits(i, is64)
         else:
             bits = prbs.next_bits(6 if is64 else 4)
-        out[i] = qam64_symbol(bits) if is64 else qam16_symbol(bits)
-    return out
+        buf[i] = qam64_symbol(bits) if is64 else qam16_symbol(bits)
+    # Tile the cyclic buffer: positions repeat every `period` symbols on air.
+    return np.tile(buf, (n_symbols + period - 1) // period)[:n_symbols]
 
 
 def training_sequence(modulation: str = "qam16", length: int = 32) -> np.ndarray:

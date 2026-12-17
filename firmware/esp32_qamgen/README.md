@@ -14,8 +14,8 @@ M1 closeout pass. Core MVP features compile/upload/smoke-test on ESP32 ECO1 rev 
 - **Pulse shaping**: rectangular default; RRC `beta=0.35` scaffold (`shape="rrc"`, periodic convolution over cyclic buffer; analog validation pending).
 - **Default preset**: 16-QAM, 20 kbaud, 8 sps, 160 kS/s per DAC, gain 0.8, seed 42.
 - **PRBS7**: deterministic data-bit source seeded by config (seed 0x7f first nibbles: `0,2,0,C`).
-- **Training burst**: deterministic 32-symbol training pattern every 1024 symbols.
-- **Frame sync**: GPIO27 pulse on start/restart; best-effort logical 1024-symbol frame pulse from DMA `on_convert_done` callback (scaled by descriptor callback granularity). **Limitation**: not a sample-exact DAC-frame interrupt; validate on scope before hard triggering.
+- **Training burst**: deterministic 32-symbol training pattern at the start of the cyclic TX buffer, so it repeats every `1024/sps` symbols (128 symbols at 8 sps).
+- **Frame sync**: GPIO27 pulse on start/restart; best-effort logical 1024-symbol frame pulse from DMA `on_convert_done` callbacks (one per 512-byte descriptor: `1024 * sps * 2 / buf_size` callbacks per 1024-symbol frame, 32 at 8 sps). **Limitation**: the cyclic buffer repeats every `1024/sps` symbols, so the logical 1024-symbol frame spans `sps` buffer periods; pulse is not a sample-exact DAC-frame interrupt — validate on scope before hard triggering.
 - **Status counters**: `frames` (start/restart count), `dma_done` (DMA convert-done callbacks), `dma_stop` (DMA stop callbacks), `config_hash`.
 - **Selftest**: known 16-QAM/64-QAM mapper vectors + PRBS7 determinism/known-sequence check via `{"cmd":"selftest"}`.
 - **USB CDC JSON control** (newline-delimited):
