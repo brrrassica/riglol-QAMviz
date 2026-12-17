@@ -117,10 +117,15 @@ static bool build_buffer(const QamConfig &cfg) {
     float t = (float)k / (float)sps;
     taps[i] = rrc_tap(t, beta);
   }
-  // Normalize tap energy.
-  float e = 0.0f;
-  for (int i = 0; i < tapLen; ++i) e += taps[i] * taps[i];
-  float norm = sqrtf(e > 0 ? e : 1.0f);
+  // Normalize to unit DC gain. The convolution below strides taps by sps
+  // (one tap per symbol per phase), so amplitude preservation requires each
+  // sps-tap polyphase subfilter to sum to 1, i.e. total tap sum = sps.
+  // Unit-energy normalization here attenuated the shaped waveform by
+  // sqrt(sps) versus the rect path's symbol amplitude.
+  float norm = 0.0f;
+  for (int i = 0; i < tapLen; ++i) norm += taps[i];
+  norm /= (float)sps;
+  if (!(norm > 0.0f)) norm = 1.0f;
   for (int i = 0; i < tapLen; ++i) taps[i] /= norm;
 
   for (size_t s = 0; s < maxSym; ++s) {
