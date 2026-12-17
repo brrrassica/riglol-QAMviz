@@ -82,9 +82,12 @@ def sync_and_sample(z: np.ndarray, sps: int = 8, modulation: str = "qam16", seed
         raise ValueError(f"sps must be >= 1, got {sps}")
     zf = matched_filter(z, sps=sps, shape=shape, beta=beta)
     ideal = ideal_for(modulation)
-    tx = generate_symbols(modulation=modulation, seed=seed, n_symbols=1024)
+    tx = generate_symbols(modulation=modulation, seed=seed, n_symbols=1024, sps=sps)
     win_len = 32
     # Precompute normalized cyclic templates for all 1024 frame positions.
+    # The TX sequence repeats every 1024/sps symbols (cyclic DMA buffer), so
+    # templates beyond one period duplicate earlier ones; argmax still lands
+    # on the first (canonical) occurrence.
     idx = (np.arange(1024)[:, None] + np.arange(win_len)[None, :]) % 1024
     tpl_mat = tx[idx]
     tpl_mat = tpl_mat / (np.linalg.norm(tpl_mat, axis=1, keepdims=True) + 1e-12)
@@ -170,13 +173,16 @@ def compute_evm(symbols: np.ndarray, ideal: np.ndarray | None = None, modulation
     return metrics, sym, ref
 
 
-def symbol_error_count(symbols: np.ndarray, modulation: str = "qam16", seed: int = 42, frame_pos0_at: int = 0):
+def symbol_error_count(
+    symbols: np.ndarray, modulation: str = "qam16", seed: int = 42, frame_pos0_at: int = 0, sps: int = 8
+):
     """Compare demodulated symbols against expected TX sequence.
 
     frame_pos0_at: index in `symbols` where logical frame_pos==0 (training start).
+    sps: samples per symbol; the TX sequence repeats every 1024/sps symbols.
     """
     ideal = ideal_for(modulation)
-    tx = generate_symbols(modulation=modulation, seed=seed, n_symbols=1024)
+    tx = generate_symbols(modulation=modulation, seed=seed, n_symbols=1024, sps=sps)
     n = len(symbols)
     if n == 0:
         return {"symbol_errors": None, "symbol_total": 0, "symbol_error_rate": None, "frame_pos0_at": int(frame_pos0_at)}
