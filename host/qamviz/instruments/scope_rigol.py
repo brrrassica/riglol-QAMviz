@@ -60,6 +60,10 @@ def preflight_capture(resource: str) -> dict:
 
     p = riglol("usb", "list", "--json", timeout=20)
     out["checks"].append({"name": "usb_list", "ok": p.returncode == 0, "rc": p.returncode, "stderr": p.stderr.strip()})
+    if p.returncode != 0:
+        # Enumeration failed; never treat partial stdout as a clean preflight.
+        out["ok"] = False
+        out["checks"][-1]["detail"] = "usb list failed (enumeration error)"
     found = resource in p.stdout
     ids = _resource_ids(resource)
     if not found and ids and p.returncode == 0:
