@@ -132,6 +132,13 @@ void ctrl_uart_poll(QamConfig &active, QamConfig &pending, bool &pendingValid) {
           continue;
         }
         if (c.sps == 0) c.sps = 8;
+        // sps feeds the fixed 2048-byte cyclic buffer and the 16-phase RRC
+        // tap table; larger values would overflow those or yield a zero-byte
+        // cycle. Cap at the supported maximum instead of streaming nothing.
+        if (c.sps > 16) {
+          emit_err("configure", "unsupported sps");
+          continue;
+        }
         if (c.symbol_rate == 0) c.symbol_rate = 20000;
         if (!(c.gain > 0.0f) || c.gain > 1.0f) c.gain = 0.8f;
         pending = c;

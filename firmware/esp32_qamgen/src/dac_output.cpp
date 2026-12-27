@@ -72,7 +72,18 @@ static bool build_buffer(const QamConfig &cfg) {
   QamConfig scfg = cfg;
   if (!(scfg.gain > 0.0f) || scfg.gain > 1.0f) scfg.gain = 0.8f;
   const uint32_t sps = scfg.sps ? scfg.sps : 8;
+  // Defensive guard for configs that bypass UART validation: the cyclic
+  // buffer must hold at least one full symbol, and the RRC tap table needs
+  // sps <= 16 (see build_buffer RRC branch and ctrl_uart configure).
+  if (sps < 1 || sps > 16) {
+    set_err("unsupported sps");
+    return false;
+  }
   const size_t symbols = (sizeof(g_buf) / 2) / sps;
+  if (symbols == 0) {
+    set_err("sps too large");
+    return false;
+  }
   g_buf_bytes = symbols * sps * 2;
   const bool is_rrc = strcmp(scfg.shape, "rrc") == 0;
 
