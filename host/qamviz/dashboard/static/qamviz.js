@@ -19,7 +19,10 @@
     const { c, ctx } = clearCanvas('constellation');
     ctx.strokeStyle = '#333';
     ctx.beginPath(); ctx.moveTo(c.width/2,0); ctx.lineTo(c.width/2,c.height); ctx.moveTo(0,c.height/2); ctx.lineTo(c.width,c.height/2); ctx.stroke();
-    if (!points || !points.length) return;
+    if (!points || !points.length) {
+      evm.textContent = 'EVM: —';
+      return;
+    }
     const maxAbs = Math.max(1e-6, ...points.map(p => Math.max(Math.abs(p[0]), Math.abs(p[1]))));
     const scale = (Math.min(c.width, c.height) * 0.4) / maxAbs;
     ctx.fillStyle = '#6cf';
@@ -33,7 +36,10 @@
 
   function drawIQ(iq) {
     const { c, ctx } = clearCanvas('iq');
-    if (!iq || !iq.length) return;
+    if (!iq || !iq.length) {
+      iqmeta.textContent = 'samples: —';
+      return;
+    }
     const n = iq.length;
     const maxAbs = Math.max(1e-6, ...iq.map(p => Math.max(Math.abs(p[0]), Math.abs(p[1]))));
     ctx.strokeStyle = '#6cf'; ctx.beginPath();
@@ -47,7 +53,10 @@
 
   function drawVNA(records) {
     const { c, ctx } = clearCanvas('vna');
-    if (!records || !records.length) return;
+    if (!records || !records.length) {
+      vnameta.textContent = 'sweep: —';
+      return;
+    }
     const mags = records.map(r => 20*Math.log10(Math.sqrt((r.re||0)**2 + (r.im||0)**2) + 1e-18));
     const minF = records[0].freq_hz, maxF = records[records.length-1].freq_hz;
     const minM = Math.min(...mags), maxM = Math.max(...mags);
