@@ -141,7 +141,8 @@ def cmd_capture(args):
     }
     raw_mode = str(preset.mode).lower() == "raw"
     stop_failed = raw_mode and (c1.get("stop_ok") is False or c2.get("stop_ok") is False)
-    if c1["rc"] != 0 or c2["rc"] != 0 or stop_failed:
+    run_failed = raw_mode and (c1.get("run_ok") is False or c2.get("run_ok") is False)
+    if c1["rc"] != 0 or c2["rc"] != 0 or stop_failed or run_failed:
         manifest["status"] = "capture_failed"
         write_manifest(out, manifest)
         print(json.dumps(manifest, indent=2))
