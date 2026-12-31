@@ -11,6 +11,11 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+# Imported at module level so the ModuleNotFoundError guard in cli.cmd_live()
+# catches a missing uvicorn (run() uses it lazily but cli's friendly install
+# hint only wraps this module's import).
+import uvicorn
+
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 
@@ -153,8 +158,6 @@ app = create_app(demo=demo_mode)
 
 
 def run(host: str = "127.0.0.1", port: int = 8765, demo: bool = False) -> None:
-    import uvicorn
-
     # Explicit demo parameter wins over the ambient QAMVIZ_DASHBOARD_DEMO env var.
     global app
     if demo:

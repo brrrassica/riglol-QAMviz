@@ -49,6 +49,10 @@ def sample_symbols(z: np.ndarray, sps: int = 8, modulation: str = "qam16", shape
     if sps < 1:
         raise ValueError(f"sps must be >= 1, got {sps}")
     zf = matched_filter(z, sps=sps, shape=shape, beta=beta)
+    if len(zf) == 0:
+        # Empty capture: no symbols to sample; return an empty array so the
+        # caller's no-symbols path runs without nan warnings from _normalize.
+        return np.zeros(0, dtype=np.complex128)
     ideal = ideal_for(modulation)
     best = None
     best_score = -1e18

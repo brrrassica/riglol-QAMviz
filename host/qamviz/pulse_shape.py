@@ -26,6 +26,10 @@ def rrc_taps(sps: int = 8, span_symbols: int = 8, beta: float = 0.35) -> np.ndar
 def matched_filter(z: np.ndarray, sps: int = 8, shape: str = "rect", beta: float = 0.35) -> np.ndarray:
     if sps < 1:
         raise ValueError(f"sps must be >= 1, got {sps}")
+    if len(z) == 0:
+        # np.convolve rejects empty input; pass an empty array through so
+        # callers degrade to their no-symbols paths instead of crashing.
+        return np.asarray(z, dtype=np.complex128)
     shape = str(shape).lower()
     if shape in ("rect", "rectangular"):
         # Matched filter for a rectangular TX pulse is an integrate-and-dump:
