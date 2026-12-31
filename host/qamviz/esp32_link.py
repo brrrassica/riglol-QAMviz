@@ -20,6 +20,8 @@ class Esp32Link:
         self.baud = baud
         self.timeout = timeout
         self.ser = None
+        # Trailing partial line carried across command() calls.
+        self._rx_buf = bytearray()
 
     def open(self):
         if self.ser is not None:
@@ -29,6 +31,7 @@ class Esp32Link:
             self.ser.setDTR(False); self.ser.setRTS(True); time.sleep(0.1)
             self.ser.setRTS(False); time.sleep(0.2)
             self.ser.reset_input_buffer()
+            self._rx_buf = bytearray()
         except Exception:
             self.ser.close()
             self.ser = None
@@ -57,7 +60,9 @@ class Esp32Link:
             raise RuntimeError("serial not open")
         self.ser.write((json.dumps(obj) + "\n").encode())
         out = []
-        buf = bytearray()
+        # Resume any trailing partial line left over from the previous
+        # command() call, so replies split across calls are not dropped.
+        buf = self._rx_buf
         start = time.monotonic()
         deadline = start + max_wait
         last_rx = None
@@ -66,8 +71,14 @@ class Esp32Link:
             if self.ser.in_waiting:
                 # Accumulate bytes; a reply may arrive split across USB/UART
                 # chunks, so only parse once a full "\n"-terminated record is
-                # buffered. A trailing partial line is kept for the next read.
-                buf += self.ser.read(self.ser.in_waiting or 1)
+                # buffered. A trailing partial line is kept for the next read
+                # (persisted on self below, since buf is local).
+                data = self.ser.read(self.ser.in_waiting or 1)
+                if data:
+                    # Partial bytes count as activity too, so a reply
+                    # dribbling in byte-by-byte does not trip the idle break.
+                    last_rx = time.monotonic()
+                    buf += data
                 while b"\n" in buf:
                     line, _, rest = bytes(buf).partition(b"\n")
                     buf = bytearray(rest)
@@ -83,6 +94,8 @@ class Esp32Link:
             if last_rx is not None and time.monotonic() - last_rx >= idle_gap:
                 break
             time.sleep(0.01)
+        # Keep any trailing partial line for the next command() call.
+        self._rx_buf = buf
         return out
 
     def status(self) -> Esp32Status:
