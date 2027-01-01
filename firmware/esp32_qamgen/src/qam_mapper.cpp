@@ -2,6 +2,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 static uint8_t code_from_norm(float x, float gain) {
   float v = 128.0f + gain * 127.0f * x;
@@ -45,6 +46,15 @@ IqCode qam64_map(uint8_t bits6, float gain) {
   c.i = code_from_norm(iLvl * norm, gain);
   c.q = code_from_norm(qLvl * norm, gain);
   return c;
+}
+
+float qam_gain_limit(const char *modulation) {
+  // The worst-case DAC code is 128 + gain * 127 * |level| * norm, which must
+  // stay <= 255. 16-QAM's max is 3/sqrt(10) ≈ 0.949 (fits for any gain <= 1);
+  // 64-QAM's is 7/sqrt(42) ≈ 1.080, so gain must not exceed sqrt(42)/7 ≈ 0.926
+  // or the outer constellation points silently clip at the DAC rail.
+  if (strcmp(modulation, "qam64") == 0) return sqrtf(42.0f) / 7.0f;
+  return 1.0f;
 }
 
 static uint8_t training_bits(uint16_t framePos, bool qam64) {

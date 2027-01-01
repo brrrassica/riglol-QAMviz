@@ -18,14 +18,15 @@ static char g_last_error[64] = "ok";
 static uint8_t g_buf[2048];
 static volatile uint32_t g_dma_convert_done_count = 0;
 static volatile uint32_t g_dma_stop_count = 0;
-static volatile uint32_t g_frame_pulse_every = 32; // default: 1024-symbol frame = 1024*8*2 bytes / 512-byte descriptors
+static volatile uint32_t g_frame_pulse_every = 4; // default: 2048-byte cyclic buffer / 512-byte descriptors; recomputed by dac_output_start()
 
 static bool IRAM_ATTR on_dac_convert_done(dac_continuous_handle_t, const dac_event_data_t *, void *) {
   uint32_t n = ++g_dma_convert_done_count;
   uint32_t every = g_frame_pulse_every;
   if (every == 0) every = 1;
-  // Best-effort logical frame marker. Callback rate is per DMA descriptor;
-  // every is scaled so pulse targets 1024-symbol frame boundaries.
+  // Best-effort frame marker. Callback rate is per DMA descriptor; every is
+  // scaled so the pulse marks one full traversal of the cyclic TX buffer,
+  // i.e. the 1024/sps-symbol repeat that starts with the training burst.
   if ((n % every) == 0) {
     sync_pulse_frame_start_isr();
   }
@@ -71,6 +72,11 @@ static float rrc_tap(float t, float beta) {
 static bool build_buffer(const QamConfig &cfg) {
   QamConfig scfg = cfg;
   if (!(scfg.gain > 0.0f) || scfg.gain > 1.0f) scfg.gain = 0.8f;
+  // Defensive guard for configs that bypass UART validation: clamp to the
+  // largest gain that keeps the outer constellation points inside the 8-bit
+  // DAC code range (64-QAM would silently clip them).
+  const float maxGain = qam_gain_limit(scfg.modulation);
+  if (scfg.gain > maxGain) scfg.gain = maxGain;
   const uint32_t sps = scfg.sps ? scfg.sps : 8;
   // Defensive guard for configs that bypass UART validation: the cyclic
   // buffer must hold at least one full symbol, and the RRC tap table needs
@@ -171,17 +177,16 @@ bool dac_output_start(const QamConfig &cfg) {
   g_cfg_hash = cfg_hash(cfg);
   g_dma_convert_done_count = 0;
   g_dma_stop_count = 0;
-  {
-    const uint32_t sps = cfg.sps ? cfg.sps : 8;
-    // on_convert_done fires once per DMA descriptor (dcfg.buf_size bytes
-    // below), not once per ring slot; a 1024-symbol frame is
-    // 1024 * sps * 2 bytes of I/Q data.
-    g_frame_pulse_every = (1024u * sps * 2u) / 512u; // dcfg.buf_size = 512
-  }
   dac_continuous_config_t dcfg = {};
   dcfg.chan_mask = DAC_CHANNEL_MASK_ALL;
   dcfg.desc_num = 8;
   dcfg.buf_size = 512;
+  // on_convert_done fires once per DMA descriptor (buf_size above), not once
+  // per ring slot. Pulse once per full traversal of the cyclic TX buffer
+  // (g_buf_bytes, holding 1024/sps symbols), so frame-start markers align
+  // with the buffer/training repeat instead of a fictional 1024-symbol frame.
+  g_frame_pulse_every = (uint32_t)(g_buf_bytes / dcfg.buf_size);
+  if (g_frame_pulse_every == 0) g_frame_pulse_every = 1;
   // In ALTER mode ESP-IDF consumes DMA bytes at freq_hz, alternating channels,
   // so each DAC converts at freq_hz/2. Double the rate to achieve the intended
   // per-DAC sample rate (symbol_rate * sps).

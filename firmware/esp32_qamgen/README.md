@@ -15,7 +15,7 @@ M1 closeout pass. Core MVP features compile/upload/smoke-test on ESP32 ECO1 rev 
 - **Default preset**: 16-QAM, 20 kbaud, 8 sps, 160 kS/s per DAC, gain 0.8, seed 42.
 - **PRBS7**: deterministic data-bit source seeded by config (seed 0x7f first nibbles: `0,2,0,C`).
 - **Training burst**: deterministic 32-symbol training pattern at the start of the cyclic TX buffer, so it repeats every `1024/sps` symbols (128 symbols at 8 sps).
-- **Frame sync**: GPIO27 pulse on start/restart; best-effort logical 1024-symbol frame pulse from DMA `on_convert_done` callbacks (one per 512-byte descriptor: `1024 * sps * 2 / buf_size` callbacks per 1024-symbol frame, 32 at 8 sps). **Limitation**: the cyclic buffer repeats every `1024/sps` symbols, so the logical 1024-symbol frame spans `sps` buffer periods; pulse is not a sample-exact DAC-frame interrupt — validate on scope before hard triggering.
+- **Frame sync**: GPIO27 pulse on start/restart; best-effort frame-repeat pulse from DMA `on_convert_done` callbacks (one per 512-byte descriptor: `buf_bytes / buf_size` callbacks per cyclic-buffer traversal, 4 at 8 sps). The pulse marks one full traversal of the cyclic TX buffer — the `1024/sps`-symbol repeat that starts with the training burst. **Limitation**: pulse is not a sample-exact DAC-frame interrupt — validate on scope before hard triggering.
 - **Status counters**: `frames` (start/restart count), `dma_done` (DMA convert-done callbacks), `dma_stop` (DMA stop callbacks), `config_hash`.
 - **Selftest**: known 16-QAM/64-QAM mapper vectors + PRBS7 determinism/known-sequence check via `{"cmd":"selftest"}`.
 - **USB CDC JSON control** (newline-delimited):
@@ -29,7 +29,7 @@ M1 closeout pass. Core MVP features compile/upload/smoke-test on ESP32 ECO1 rev 
 {"cmd":"selftest"}
 ```
 
-`configure` stores a pending config; it is applied on `start` or `restart`. `modulation` must be `qam16`/`qam64` and `shape` must be `rect`/`rrc`; malformed numeric fields (negative, overflow, trailing garbage, `nan`/`inf`) are rejected and the pending config is not stored.
+`configure` stores a pending config; it is applied on `start` or `restart`. `modulation` must be `qam16`/`qam64` and `shape` must be `rect`/`rrc`; malformed numeric fields (negative, overflow, trailing garbage, `nan`/`inf`) are rejected and the pending config is not stored. `gain` is clamped to the largest value that keeps the modulation's outer constellation points inside the DAC code range (`sqrt(42)/7 ≈ 0.926` for `qam64`); `status` reports the effective value.
 
 ## Build / upload
 
