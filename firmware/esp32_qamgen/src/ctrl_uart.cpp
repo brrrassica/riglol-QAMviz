@@ -141,6 +141,10 @@ void ctrl_uart_poll(QamConfig &active, QamConfig &pending, bool &pendingValid) {
         }
         if (c.symbol_rate == 0) c.symbol_rate = 20000;
         if (!(c.gain > 0.0f) || c.gain > 1.0f) c.gain = 0.8f;
+        // Clamp to the largest gain that keeps the outer constellation points
+        // inside the 8-bit DAC code range (64-QAM would silently clip them).
+        const float maxGain = qam_gain_limit(c.modulation);
+        if (c.gain > maxGain) c.gain = maxGain;
         pending = c;
         pendingValid = true;
         emit_ok("configure", "pending config stored; apply with start/restart");
